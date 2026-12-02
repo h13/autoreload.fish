@@ -52,3 +52,6 @@ jobs:
       - uses: fish-shop/run-fishtape-tests@265f30c3b8998c6f77b250c1d6ba2bbb5962c0bf # v2.3.129
         with:
           patterns: tests/**.fish
+
+  actionlint:
+    uses: h13/.github/.github/workflows/ci-actionlint.yml@c807de1510e8d223f352555ddcbf6a1a78fe51eb # v3.1.0
