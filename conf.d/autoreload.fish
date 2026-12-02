@@ -11,11 +11,16 @@ if not builtin -q realpath
     exit
 end
 
-set -g __autoreload_version 1.19.0
+set -g __autoreload_version 1.19.1
 set -g __autoreload_self (builtin realpath (status filename))
 if test -z "$__autoreload_self"
     exit
 end
+
+# fish 4.9 made __fish_config_dir read-only, so overriding it (as the test
+# suite does to sandbox the plugin) now fails. Capture it once into a
+# plugin-owned variable and have every function read that instead.
+set -g __autoreload_config_dir $__fish_config_dir
 
 # initialize tracking state
 set -g __autoreload_tracked_keys

@@ -20,7 +20,7 @@ function __autoreload_run_check
     end
 
     # Phase 2: batch mtime check — single fork for tracked files + conf.d directory
-    set -l _conf_d_dir $__fish_config_dir/conf.d
+    set -l _conf_d_dir $__autoreload_config_dir/conf.d
     set -l _all_mtimes (__autoreload_mtime $_existing $_conf_d_dir)
     set -l _existing_count (count $_existing)
     set -l _expected (math $_existing_count + 1)
@@ -54,7 +54,7 @@ function __autoreload_run_check
     end
 
     # detect config.fish creation (not in conf.d, needs separate check)
-    set -l config_file $__fish_config_dir/config.fish
+    set -l config_file $__autoreload_config_dir/config.fish
     if test -f $config_file; and not __autoreload_is_excluded $config_file; and not contains -- $config_file $__autoreload_files
         __autoreload_debug "new: config.fish"
         set -a _changed $config_file
