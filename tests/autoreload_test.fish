@@ -15,11 +15,10 @@ set -gx fish_function_path $__test_plugin_functions_dir $fish_function_path
 # Create a dummy self file so the plugin can resolve its own path
 echo "# self" >$__test_conf_d/autoreload.fish
 
-# Save original __fish_config_dir for restoration in cleanup
-set -g __test_original_fish_config_dir $__fish_config_dir
-
-# Override __fish_config_dir and pre-set __autoreload_self
-set -g __fish_config_dir $__test_dir
+# Point the plugin at the sandbox and pre-set __autoreload_self.
+# (__fish_config_dir itself is read-only since fish 4.9; the plugin reads
+# the overridable __autoreload_config_dir instead.)
+set -g __autoreload_config_dir $__test_dir
 set -g __autoreload_self (builtin realpath $__test_conf_d/autoreload.fish)
 
 # Extract version from production conf.d
@@ -765,11 +764,12 @@ set -e __test_plugin_file
 set -e __test_dir
 set -e __test_conf_d
 set -e __test_new_file_var
-set -g __fish_config_dir $__test_original_fish_config_dir
-set -e __test_original_fish_config_dir
 set -gx fish_function_path $__test_original_fish_function_path
 set -e __test_original_fish_function_path
 set -e __test_plugin_functions_dir
-# Safety net: clean up any universal vars that might persist if tests fail
-set -eU autoreload_cleanup
-set -eU autoreload_debug
+# Safety net: clean up any universal vars that might persist if tests fail.
+# Guarded: erasing a nonexistent variable fails (status 4 on fish 4.9), and
+# fishtape reports the script's final status as a test failure.
+set -qU autoreload_cleanup; and set -eU autoreload_cleanup
+set -qU autoreload_debug; and set -eU autoreload_debug
+true
