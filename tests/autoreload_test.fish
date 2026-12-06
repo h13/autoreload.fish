@@ -703,6 +703,37 @@ command rm -f $__test_conf_d/fallback.fish
 set -e __test_fallback_var
 __autoreload_snapshot
 
+# --- Test 46a: empty tracked list does not index element 0 ---
+# BSD seq (macOS) prints "1 0" for `seq 0`, so index loops over an empty
+# list used to hit "array indices start at 1, not 0". Expansion errors go
+# to the shell's own stderr, so run in a child fish to capture them.
+
+set -l output (env __TEST_FUNCS=$__test_plugin_functions_dir __TEST_DIR=$__test_dir \
+    fish --no-config -c '
+        set -g fish_function_path $__TEST_FUNCS $fish_function_path
+        set -g __autoreload_config_dir $__TEST_DIR
+        set -g __autoreload_files
+        set -g __autoreload_mtimes
+        set -g __autoreload_conf_d_mtime (__autoreload_mtime $__TEST_DIR/conf.d)
+        set -g autoreload_quiet 1
+        __autoreload_run_check' 2>&1)
+@test "empty tracked list: no index-0 error" (not string match -q '*indices start at 1*' -- $output; and echo yes) = yes
+
+# --- Test 46b: session started on an older release (no __autoreload_config_dir) ---
+# fisher swaps the autoloaded functions under a running shell whose conf.d
+# state predates __autoreload_config_dir. Disabled so the fallback cannot
+# scan the real config dir.
+
+set -l __test_saved_config_dir $__autoreload_config_dir
+set -e __autoreload_config_dir
+set -g autoreload_enabled 0
+set -l output (__autoreload_run_check 2>&1)
+@test "missing config_dir: falls back to __fish_config_dir" "$__autoreload_config_dir" = "$__fish_config_dir"
+@test "missing config_dir: no error output" -z "$output"
+set -e autoreload_enabled
+set -g __autoreload_config_dir $__test_saved_config_dir
+__autoreload_snapshot
+
 # --- Test 47: uninstall clears tracking variables ---
 
 set -g autoreload_cleanup 1

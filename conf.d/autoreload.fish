@@ -11,7 +11,7 @@ if not builtin -q realpath
     exit
 end
 
-set -g __autoreload_version 1.19.1
+set -g __autoreload_version 1.19.2
 set -g __autoreload_self (builtin realpath (status filename))
 if test -z "$__autoreload_self"
     exit

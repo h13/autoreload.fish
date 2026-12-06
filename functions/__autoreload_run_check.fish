@@ -1,4 +1,8 @@
 function __autoreload_run_check
+    # A shell started on an older release keeps that release's conf.d state
+    # while fisher swaps these autoloaded functions underneath it.
+    set -q __autoreload_config_dir; or set -g __autoreload_config_dir $__fish_config_dir
+
     if __autoreload_is_disabled
         return
     end
@@ -10,12 +14,15 @@ function __autoreload_run_check
     # Phase 1: separate existing vs deleted files (builtins only, zero forks)
     set -l _existing
     set -l _saved
-    for i in (seq (count $__autoreload_files))
-        if test -f $__autoreload_files[$i]
-            set -a _existing $__autoreload_files[$i]
+    # Index by counter, not `seq`: BSD seq prints "1 0" for `seq 0`.
+    set -l i 0
+    for file in $__autoreload_files
+        set i (math $i + 1)
+        if test -f $file
+            set -a _existing $file
             set -a _saved $__autoreload_mtimes[$i]
         else
-            set -a _deleted $__autoreload_files[$i]
+            set -a _deleted $file
         end
     end
 
@@ -27,27 +34,31 @@ function __autoreload_run_check
     set -l current_conf_d_mtime
 
     if test (count $_all_mtimes) -eq $_expected
-        for i in (seq $_existing_count)
+        set -l i 0
+        for file in $_existing
+            set i (math $i + 1)
             if test "$_all_mtimes[$i]" != "$_saved[$i]"
-                if __autoreload_is_excluded $_existing[$i]
+                if __autoreload_is_excluded $file
                     continue
                 end
-                __autoreload_debug "changed: "(__autoreload_basename $_existing[$i])
-                set -a _changed $_existing[$i]
+                __autoreload_debug "changed: "(__autoreload_basename $file)
+                set -a _changed $file
             end
         end
         set current_conf_d_mtime $_all_mtimes[-1]
     else
         # Race condition fallback: file vanished between test -f and stat
         __autoreload_debug "stat count mismatch, falling back to per-file check"
-        for i in (seq $_existing_count)
-            set -l _mt (__autoreload_mtime $_existing[$i])
+        set -l i 0
+        for file in $_existing
+            set i (math $i + 1)
+            set -l _mt (__autoreload_mtime $file)
             if test -n "$_mt"; and test "$_mt" != "$_saved[$i]"
-                if __autoreload_is_excluded $_existing[$i]
+                if __autoreload_is_excluded $file
                     continue
                 end
-                __autoreload_debug "changed: "(__autoreload_basename $_existing[$i])
-                set -a _changed $_existing[$i]
+                __autoreload_debug "changed: "(__autoreload_basename $file)
+                set -a _changed $file
             end
         end
         set current_conf_d_mtime (__autoreload_mtime $_conf_d_dir)
